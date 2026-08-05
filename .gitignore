@@ -4,3 +4,6 @@ fishd.*
 
 # fzf
 functions/fish_user_key_bindings.fish
+
+# local secrets (not committed)
+conf.d/local.fish
