@@ -13,7 +13,8 @@
 # [fish]
 #   - fish 3.5+ (組み込みの `path` コマンドを使用。現環境は 4.3.3)
 #
-# [外部コマンド] 無くても起動はエラーにならず、該当設定がスキップされる
+# [外部コマンド] 無くても起動はエラーにならない
+#   （多くは該当設定がスキップされるだけ。fzf / anyenv は警告を表示する）
 #   - uname    : WSL 判定                           (macOS 標準)
 #   - ln       : extra/rc の symlink 作成           (macOS 標準)
 #   - vim/nvim : EDITOR（nvim を優先）
@@ -23,6 +24,10 @@
 #                (全 OS で ~/.anyenv に置く前提。PATH は下の fish_add_path で追加)
 #   - fzf      : 実体は ~/.fzf/bin (全 OS で ~/.fzf に置く前提。PATH は下で追加)
 #                FZF_DEFAULT_OPTS の設定もここで行う
+#                (fzf が使えない / ~/.anyenv が無い場合は、起動時にインストール案内を表示する。
+#                 fzf は ~/.fzf/bin/fzf が無くても、PATH 上にあれば警告しない
+#                 fzf: https://github.com/junegunn/fzf
+#                 anyenv: https://github.com/anyenv/anyenv)
 #
 # [自作関数] ~/.config/fish/functions/ に置く
 #   - reset_ssh_auth_sock     : ssh-agent 管理
@@ -117,6 +122,15 @@ type -q nvim; and set -gx EDITOR nvim
 # --------------------------------------------------------
 # ANSI カラーを有効化
 set --global --export FZF_DEFAULT_OPTS '--ansi'
+
+# fzf が使えなければインストール方法を案内する（自動ではインストールしない）
+# - ~/.fzf/bin/fzf が無くても、PATH 上に fzf があれば（Homebrew / apt 等）警告しない
+# - ~/.fzf を git clone しただけで install 未実行の場合も bin/fzf が無いため、ここに該当する
+if not test -x $HOME/.fzf/bin/fzf; and not command -q fzf
+    echo "config.fish: fzf が見つかりません。" >&2
+    echo "  https://github.com/junegunn/fzf からインストールしてください。" >&2
+    echo "  (~/.fzf に clone した場合は ~/.fzf/install の実行も必要です)" >&2
+end
 
 
 # --------------------------------------------------------
@@ -220,6 +234,10 @@ if test -x $HOME/.anyenv/bin/anyenv
         anyenv_refresh_cache
     end
     test -r $acache; and source $acache
+else
+    # 自動ではインストールせず、案内だけ表示する
+    echo "config.fish: ~/.anyenv/bin/anyenv が見つかりません。" >&2
+    echo "  https://github.com/anyenv/anyenv からインストールしてください。" >&2
 end
 
 
