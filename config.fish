@@ -14,12 +14,16 @@
 #   - fish 3.5+ (組み込みの `path` コマンドを使用。現環境は 4.3.3)
 #
 # [外部コマンド] 無くても起動はエラーにならない
-#   （多くは該当設定がスキップされるだけ。fzf / anyenv は警告を表示する）
-#   - uname    : WSL 判定                           (macOS 標準)
-#   - ln       : extra/rc の symlink 作成           (macOS 標準)
+#   （すべて command -q / type -q / test -x でガード済み。
+#     多くは該当設定がスキップされるだけで、fzf / anyenv は警告を表示する）
+#   - uname    : WSL 判定。無ければスキップ         (macOS 標準)
+#   - ln       : extra/rc の symlink 作成。無ければスキップ (macOS 標準)
+#   - ssh-agent: reset_ssh_auth_sock の呼び出し条件。無ければ ssh-agent 管理をスキップ
+#   - git      : プロンプトの VCS 表示 (__fish_git_prompt が fish 側でガード)
 #   - vim/nvim : EDITOR（nvim を優先）
 #   - nextword : NEXTWORD_DATA_PATH の設定条件      (任意)
 #   - dircolors: LS_COLORS のキャッシュ生成         (GNU coreutils。macOS には無い)
+#                無ければ案内は出さず黙ってスキップする（OS 依存の任意コマンドのため）
 #   - anyenv   : ~/.anyenv/bin/anyenv。各 env (goenv 等) の初期化
 #                (全 OS で ~/.anyenv に置く前提。PATH は下の fish_add_path で追加)
 #   - fzf      : 実体は ~/.fzf/bin (全 OS で ~/.fzf に置く前提。PATH は下で追加)
@@ -68,8 +72,12 @@ set -q XDG_DATA_HOME; and set userdatadir $XDG_DATA_HOME
 # WSL (Linux on Windows) 判定
 # ------------------------------------------------------------
 # WSL 環境では umask が期待と違うことがあるため明示指定
-if string match -q -r 'Linux' (uname -a); and string match -q -r 'Microsoft|microsoft' (uname -a)
-    umask 0022
+# - uname が無い環境では判定をスキップする（uname -a の実行も1回にまとめる）
+if command -q uname
+    set -l kernel (uname -a)
+    if string match -q -r 'Linux' -- $kernel; and string match -q -r 'Microsoft|microsoft' -- $kernel
+        umask 0022
+    end
 end
 
 
@@ -158,7 +166,9 @@ type -q nextword; and set -gx NEXTWORD_DATA_PATH $HOME/.local/share/nextword-dat
 # ssh-agent 管理（対話シェル）
 # - SSH_AUTH_SOCK が有効なら何もしない（起動を軽くする）
 # ============================================================
-if set -q SSH_AUTH_SOCK; and test -S "$SSH_AUTH_SOCK"
+if not command -q ssh-agent
+    # ssh-agent が無い環境（OpenSSH 未導入の最小構成など）では何もしない
+else if set -q SSH_AUTH_SOCK; and test -S "$SSH_AUTH_SOCK"
     # OK
 else
     # sock が無い/死んでる時だけ起動・修復
@@ -187,11 +197,14 @@ end
 # - 内容を更新したいときは update_rc_links（手動）を使う
 # ============================================================
 # すでに存在するものは触らない（起動を軽くする）
-for f in $configdir/fish/extra/rc/*
-    set -l name (path basename $f)
-    set -l dst  "$HOME/.$name"
-    if not test -e $dst
-        command ln -s $f $dst
+# - ln が無い環境では何もしない
+if command -q ln
+    for f in $configdir/fish/extra/rc/*
+        set -l name (path basename $f)
+        set -l dst  "$HOME/.$name"
+        if not test -e $dst
+            command ln -s $f $dst
+        end
     end
 end
 
@@ -208,14 +221,18 @@ set -gx DENO_INSTALL $HOME/.deno
 # - dircolors の実行は遅いので、結果をキャッシュして普段は source だけにする
 # - ~/.dir_colors を編集したら dircolors_refresh_cache を手動で実行して更新する
 # ============================================================
-set -l dcache "$cachedir/fish/dircolors.fish"
+# dircolors は GNU coreutils のコマンドで macOS には標準で無いため、
+# 無い環境では（案内は出さず）黙ってスキップする
+if command -q dircolors
+    set -l dcache "$cachedir/fish/dircolors.fish"
 
-# キャッシュが無い、または ~/.dir_colors の方が新しければ自動で再生成
-# （test の -nt/-ot は組み込みなので fork せず、起動は遅くならない）
-if not test -r $dcache; or test ~/.dir_colors -nt $dcache
-    dircolors_refresh_cache
+    # キャッシュが無い、または ~/.dir_colors の方が新しければ自動で再生成
+    # （test の -nt/-ot は組み込みなので fork せず、起動は遅くならない）
+    if not test -r $dcache; or test ~/.dir_colors -nt $dcache
+        dircolors_refresh_cache
+    end
+    test -r $dcache; and source $dcache
 end
-test -r $dcache; and source $dcache
 
 
 # ============================================================
