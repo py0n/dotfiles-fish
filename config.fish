@@ -68,7 +68,7 @@ set -q XDG_DATA_HOME; and set userdatadir $XDG_DATA_HOME
 # WSL (Linux on Windows) 判定
 # ------------------------------------------------------------
 # WSL 環境では umask が期待と違うことがあるため明示指定
-if string match -q -r 'Linux' (uname -a); and string match -q -r 'Microsoft' (uname -a)
+if string match -q -r 'Linux' (uname -a); and string match -q -r 'Microsoft|microsoft' (uname -a)
     umask 0022
 end
 
