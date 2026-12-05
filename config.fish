@@ -144,28 +144,32 @@ set -gx DENO_INSTALL $HOME/.deno
 # - dircolors の実行は遅いので、結果をキャッシュして普段は source だけにする
 # - ~/.dir_colors を編集したら dircolors_refresh_cache を手動で実行して更新する
 # ============================================================
-set -l cache "$cachedir/fish/dircolors.fish"
+set -l dcache "$cachedir/fish/dircolors.fish"
 
-if test -r $cache
-    source $cache
-else
+# キャッシュが無い、または ~/.dir_colors の方が新しければ自動で再生成
+# （test の -nt/-ot は組み込みなので fork せず、起動は遅くならない）
+if not test -r $dcache; or test ~/.dir_colors -nt $dcache
     dircolors_refresh_cache
-    test -r $cache; and source $cache
 end
+test -r $dcache; and source $dcache
 
 
 # ============================================================
 # anyenv（init をキャッシュ）
 # - anyenv init は起動時に重いので、結果をキャッシュして普段は source だけにする
-# - anyenv の更新/設定変更後は anyenv_refresh_cache を手動で実行して更新する
+# - env の追加/削除は ~/.anyenv/envs の mtime で検知し、自動で再生成する
+# - anyenv 本体のアップデートや設定変更後は anyenv_refresh_cache を手動で実行する
 # ============================================================
-set -l cache "$cachedir/fish/anyenv_init.fish"
+set -l acache "$cachedir/fish/anyenv_init.fish"
 
-if test -r $cache
-    source $cache
-else
-    anyenv_refresh_cache
-    source $cache
+# anyenv 本体が入っている時だけ初期化する（未インストールでも毎回エラーにしない）
+if test -x $HOME/.anyenv/bin/anyenv
+    # キャッシュが無い、または env の追加/削除（~/.anyenv/envs の更新）より古ければ自動で再生成
+    # → `anyenv install <env>` の後に anyenv_refresh_cache を手動実行する必要がなくなる
+    if not test -r $acache; or test $acache -ot $HOME/.anyenv/envs
+        anyenv_refresh_cache
+    end
+    test -r $acache; and source $acache
 end
 
 
