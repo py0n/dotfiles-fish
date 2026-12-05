@@ -20,8 +20,9 @@
 #   - nextword : NEXTWORD_DATA_PATH の設定条件      (任意)
 #   - dircolors: LS_COLORS のキャッシュ生成         (GNU coreutils。macOS には無い)
 #   - anyenv   : ~/.anyenv/bin/anyenv。各 env (goenv 等) の初期化
-#   - fzf      : FZF_DEFAULT_OPTS を設定するだけ。実体は ~/.fzf/bin
-#                (PATH への追加はこのファイルでは行わない)
+#                (全 OS で ~/.anyenv に置く前提。PATH は下の fish_add_path で追加)
+#   - fzf      : 実体は ~/.fzf/bin (全 OS で ~/.fzf に置く前提。PATH は下で追加)
+#                FZF_DEFAULT_OPTS の設定もここで行う
 #
 # [自作関数] ~/.config/fish/functions/ に置く
 #   - reset_ssh_auth_sock     : ssh-agent 管理
@@ -65,6 +66,18 @@ set -q XDG_DATA_HOME; and set userdatadir $XDG_DATA_HOME
 if string match -q -r 'Linux' (uname -a); and string match -q -r 'Microsoft' (uname -a)
     umask 0022
 end
+
+
+# ------------------------------------------------------------
+# PATH（Linux / Windows / macOS 共通）
+# ------------------------------------------------------------
+# ~/.fzf と ~/.anyenv は全 OS で同じ場所に置く前提なので明示的に追加する。
+# - OS 固有のパス（/opt/homebrew/bin 等）はここに書かない
+# - -g (global): ユニバーサル変数 fish_user_paths（fish_variables, git 管理外）に
+#   書き込まず、起動のたびにこのファイルから設定する → 設定が git で再現できる
+# - fish_add_path は存在しないディレクトリを自動で無視する
+# - 既に PATH にある場合は重複追加されない（--move は付けない）
+fish_add_path --global $HOME/.fzf/bin $HOME/.anyenv/bin
 
 
 # interactive 以外はここで終了（スクリプト実行等を軽く）
