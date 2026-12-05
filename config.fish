@@ -32,8 +32,13 @@
 #                 fzf は ~/.fzf/bin/fzf が無くても、PATH 上にあれば警告しない
 #                 fzf: https://github.com/junegunn/fzf
 #                 anyenv: https://github.com/anyenv/anyenv)
+#                キーバインド (Ctrl-R / Ctrl-T / Alt-C) は fish_user_key_bindings 経由で
+#                ~/.fzf/shell/key-bindings.fish を読み込む（下の [自作関数] を参照）
 #
 # [自作関数] ~/.config/fish/functions/ に置く
+#   - fish_user_key_bindings  : fish がキーバインド初期化後に自動で呼ぶ。fzf のキーバインドを読み込む
+#                               (この config.fish からは呼ばない)
+#   - __fzf_load_key_bindings : 上記から呼ばれ、fzf の key-bindings.fish を source する
 #   - reset_ssh_auth_sock     : ssh-agent 管理
 #                               (内部で ssh-agent / pgrep / ps / grep / awk / killall を使用)
 #   - dircolors_refresh_cache : dircolors の結果をキャッシュ化
