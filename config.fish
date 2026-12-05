@@ -6,6 +6,43 @@
 # - 対話シェル専用の設定は `status --is-interactive` で切り分ける
 # - 起動を重くする外部コマンド（anyenv init / dircolors / ps 等）は
 #   可能ならキャッシュ化・条件付き実行にする
+#
+# ------------------------------------------------------------
+# 依存関係（この config.fish が前提にしているもの）
+# ------------------------------------------------------------
+# [fish]
+#   - fish 3.5+ (組み込みの `path` コマンドを使用。現環境は 4.3.3)
+#
+# [外部コマンド] 無くても起動はエラーにならず、該当設定がスキップされる
+#   - uname    : WSL 判定                           (macOS 標準)
+#   - ln       : extra/rc の symlink 作成           (macOS 標準)
+#   - vim/nvim : EDITOR（nvim を優先）
+#   - nextword : NEXTWORD_DATA_PATH の設定条件      (任意)
+#   - dircolors: LS_COLORS のキャッシュ生成         (GNU coreutils。macOS には無い)
+#   - anyenv   : ~/.anyenv/bin/anyenv。各 env (goenv 等) の初期化
+#   - fzf      : FZF_DEFAULT_OPTS を設定するだけ。実体は ~/.fzf/bin
+#                (PATH への追加はこのファイルでは行わない)
+#
+# [自作関数] ~/.config/fish/functions/ に置く
+#   - reset_ssh_auth_sock     : ssh-agent 管理
+#                               (内部で ssh-agent / pgrep / ps / grep / awk / killall を使用)
+#   - dircolors_refresh_cache : dircolors の結果をキャッシュ化
+#   - anyenv_refresh_cache    : anyenv init の結果をキャッシュ化
+#
+# [ファイル / ディレクトリ]
+#   - resources/informative_vcs.fish : プロンプト拡張（あれば source）
+#   - extra/rc/*                     : ~/.<name> への symlink 元
+#   - conf.d/10-theme.fish           : 色設定（fish が自動で読む。ここでは触らない）
+#   - ~/.dir_colors                  : dircolors の入力（extra/rc/dir_colors への symlink）
+#
+# [環境変数]
+#   - XDG_CONFIG_HOME / XDG_DATA_HOME / XDG_CACHE_HOME : 未設定ならデフォルトを使用
+#   - SSH_AUTH_SOCK / SSH_CONNECTION                   : ssh-agent 判定に使用
+#
+# [キャッシュ] $XDG_CACHE_HOME (既定 ~/.cache) / fish /
+#   - anyenv_init.fish : ~/.anyenv/envs より古ければ自動再生成
+#   - dircolors.fish   : ~/.dir_colors より古ければ自動再生成
+# ------------------------------------------------------------
 # ============================================================
 
 
