@@ -89,13 +89,13 @@ end
 # ------------------------------------------------------------
 # PATH（Linux / Windows / macOS 共通）
 # ------------------------------------------------------------
-# ~/.fzf と ~/.anyenv は全 OS で同じ場所に置く前提なので明示的に追加する。
+# ~/.fzf と ~/.anyenv と ~/.cargo (rustup) は全 OS で同じ場所に置く前提なので明示的に追加する。
 # - OS 固有のパス（/opt/homebrew/bin 等）はここに書かない
 # - -g (global): ユニバーサル変数 fish_user_paths（fish_variables, git 管理外）に
 #   書き込まず、起動のたびにこのファイルから設定する → 設定が git で再現できる
 # - fish_add_path は存在しないディレクトリを自動で無視する
 # - 既に PATH にある場合は重複追加されない（--move は付けない）
-fish_add_path --global $HOME/.fzf/bin $HOME/.anyenv/bin
+fish_add_path --global $HOME/.fzf/bin $HOME/.anyenv/bin $HOME/.cargo/bin
 
 
 # interactive 以外はここで終了（スクリプト実行等を軽く）
